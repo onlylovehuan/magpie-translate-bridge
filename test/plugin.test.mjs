@@ -14,7 +14,7 @@ import {
 } from "../lib/config.mjs";
 import { protectText, restoreText, unwrapTranslatedText } from "../lib/protect.mjs";
 import { createBridgeRuntime } from "../lib/provider.mjs";
-import { createSettingsHandler } from "../lib/server.mjs";
+import { createSettingsHandler, resolveMagpieBinary } from "../lib/server.mjs";
 import { transformRequestBody } from "../lib/transform.mjs";
 import { TranslatorEngine } from "../lib/translate.mjs";
 
@@ -537,4 +537,33 @@ test("settings HTTP handler lists models, saves config, and runs live test-trans
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test("resolveMagpieBinary finds macOS app bundle and homebrew binaries when PATH is minimal", () => {
+  const fromApp = resolveMagpieBinary({
+    platform: "darwin",
+    env: { PATH: "/usr/bin:/bin" },
+    home: "/Users/tester",
+    parentExe: "",
+    existsFn: (p) => p === "/Applications/magpie.app/Contents/MacOS/magpie",
+  });
+  assert.equal(fromApp, "/Applications/magpie.app/Contents/MacOS/magpie");
+
+  const fromParent = resolveMagpieBinary({
+    platform: "darwin",
+    env: { PATH: "/usr/bin:/bin" },
+    home: "/Users/tester",
+    parentExe: "/Users/tester/Custom/magpie.app/Contents/MacOS/magpie",
+    existsFn: (p) => p === "/Users/tester/Custom/magpie.app/Contents/MacOS/magpie",
+  });
+  assert.equal(fromParent, "/Users/tester/Custom/magpie.app/Contents/MacOS/magpie");
+
+  const fromBrew = resolveMagpieBinary({
+    platform: "darwin",
+    env: { PATH: "/usr/bin:/bin" },
+    home: "/Users/tester",
+    parentExe: "",
+    existsFn: (p) => p === "/opt/homebrew/bin/magpie",
+  });
+  assert.equal(fromBrew, "/opt/homebrew/bin/magpie");
 });
