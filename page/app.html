@@ -377,7 +377,7 @@
     <div class="brand">
       <div class="brand-icon">中→EN</div>
       <div>
-        <h1>前置翻译 · Translate Bridge</h1>
+        <h1>前置翻译 · Translate Bridge <span id="ver-badge" class="badge badge-muted" style="vertical-align:middle;font-weight:500;"></span></h1>
         <p>在转发给下游模型或路由组前，将中文用户文本精准译为英文（图片与代码原样保留，出站原样流式返回）</p>
       </div>
     </div>
@@ -540,7 +540,7 @@
 
 <script>
 (() => {
-  const SESSION_TOKEN = "__MTB_SESSION_TOKEN__";
+  let sessionToken = "__MTB_SESSION_TOKEN__";
   const q = new URLSearchParams(location.search);
   const theme = q.get("theme");
   if (theme === "dark" || theme === "light") {
@@ -549,20 +549,29 @@
     document.documentElement.dataset.theme = "dark";
   }
 
-  async function apiFetch(path, init = {}) {
+  async function refreshSessionToken() {
+    try {
+      const r = await fetch("api/state");
+      if (!r.ok) return false;
+      const d = await r.json();
+      if (d && typeof d.sessionToken === "string" && d.sessionToken) {
+        sessionToken = d.sessionToken;
+        return true;
+      }
+    } catch { /* ignore */ }
+    return false;
+  }
+
+  async function apiFetch(path, init = {}, retried = false) {
     const headers = Object.assign({}, init.headers || {}, {
-      "x-mtb-token": SESSION_TOKEN,
+      "x-mtb-token": sessionToken,
     });
     const res = await fetch(path, Object.assign({}, init, { headers }));
-    if (res.status === 403) {
-      const clone = res.clone();
-      try {
-        const data = await clone.json();
-        if (data && data.reload) {
-          showBanner("warn", "插件服务已重启，正在自动刷新页面…");
-          setTimeout(() => location.reload(), 300);
-        }
-      } catch { /* ignore */ }
+    if (res.status === 403 && !retried) {
+      const renewed = await refreshSessionToken();
+      if (renewed) {
+        return apiFetch(path, init, true);
+      }
     }
     return res;
   }
@@ -929,6 +938,12 @@
       const res = await apiFetch("api/state");
       const data = await res.json().catch(() => null);
       if (!res.ok) throw new Error((data && data.error) || `HTTP ${res.status}`);
+      if (data && typeof data.sessionToken === "string" && data.sessionToken) {
+        sessionToken = data.sessionToken;
+      }
+      if (data && data.version && $("ver-badge")) {
+        $("ver-badge").textContent = "v" + data.version;
+      }
       state = data;
       hydrateForm();
     } catch (err) {

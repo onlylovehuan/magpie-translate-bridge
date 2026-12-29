@@ -599,7 +599,7 @@ test("settings handler persists session token across host restarts so open pages
     const rt1 = createBridgeRuntime({ configDir: tmp, gatewayOpts: { gateway: "http://127.0.0.1:19999" }, fetchImpl: fakeFetch });
     const h1 = createSettingsHandler({ runtime: rt1, syncFn: async () => ({ synced: true, note: "ok" }) });
     const page1 = await invoke(h1, "GET", "/");
-    const token1 = page1.raw.match(/SESSION_TOKEN = "([^"]+)"/)?.[1];
+    const token1 = page1.raw.match(/sessionToken = "([^"]+)"/)?.[1];
     assert.ok(token1 && token1.length >= 24);
 
     // Simulate plugin host restart with a brand new handler instance reading the same configDir
@@ -609,6 +609,15 @@ test("settings handler persists session token across host restarts so open pages
     assert.equal(st.status, 200);
     const sync = await invoke(h2, "POST", "/api/sync", { origin: "null", "x-mtb-token": token1 });
     assert.equal(sync.status, 200);
+
+    // Stale token on GET /api/state still succeeds for allowed origin and returns latest sessionToken
+    const staleGet = await invoke(h2, "GET", "/api/state", { origin: "null", "x-mtb-token": "stale-old-token" });
+    assert.equal(staleGet.status, 200);
+    assert.equal(JSON.parse(staleGet.raw).sessionToken, token1);
+
+    // Untrusted external website origin is always blocked
+    const evilGet = await invoke(h2, "GET", "/api/state", { origin: "https://evil.example" });
+    assert.equal(evilGet.status, 403);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

@@ -27,6 +27,7 @@
 
   const q = new URLSearchParams();
   if (theme) q.set("theme", theme);
+  q.set("_v", String(Date.now()));
   if (tokens) {
     const slim = {};
     for (const [k, v] of Object.entries(tokens)) {
