@@ -1,6 +1,6 @@
 {
   "name": "magpie-translate-bridge",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Magpie virtual provider and settings page that translates Chinese user text to English via a chosen gateway model before forwarding text and images to any downstream model or routing group.",
   "type": "module",
   "main": "./opencode.mjs",

@@ -245,11 +245,15 @@
     cursor: pointer;
   }
   .badge {
-    display: inline-block;
-    padding: 2px 7px;
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
     border-radius: 999px;
     font-size: 11px;
     font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    flex-shrink: 0;
     background: var(--accent-soft);
     color: var(--accent);
   }
@@ -272,43 +276,57 @@
     margin-bottom: 14px;
   }
   .picker-list {
-    max-height: 230px;
+    max-height: 240px;
     overflow: auto;
     margin-top: 10px;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
     gap: 8px;
+    align-items: stretch;
   }
   .model-chip {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 8px 10px;
+    gap: 10px;
+    padding: 10px 12px;
     border-radius: 8px;
     border: 1px solid var(--border);
     background: var(--card);
     cursor: pointer;
     text-align: left;
+    min-width: 0;
   }
   .model-chip:hover { border-color: var(--accent); }
   .model-chip.added {
     border-color: var(--accent);
     background: var(--accent-soft);
   }
+  .model-chip.added > .badge {
+    background: var(--accent);
+    color: #ffffff;
+  }
   .model-chip-main {
+    flex: 1 1 auto;
     min-width: 0;
+    overflow: hidden;
   }
   .model-chip-id {
     font-family: var(--mono);
     font-size: 12px;
     font-weight: 600;
-    word-break: break-all;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    word-break: normal;
   }
   .model-chip-sub {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
     font-size: 11px;
     color: var(--muted);
-    margin-top: 2px;
+    margin-top: 4px;
   }
 
   table {
@@ -697,14 +715,15 @@
       .map((m) => {
         const added = addedSet.has(m.id);
         const badges = [
-          m.isGroup ? `<span class="badge badge-group">路由组</span>` : `<span class="badge badge-muted">${escapeHtml(m.provider)}</span>`,
+          m.isGroup ? `<span class="badge badge-group">路由组</span>` : "",
+          m.provider && m.provider !== "group" ? `<span class="badge badge-muted">${escapeHtml(m.provider)}</span>` : "",
           m.images ? `<span class="badge badge-muted">支持图片</span>` : "",
-        ].join(" ");
+        ].filter(Boolean).join("");
         return `
           <button type="button" class="model-chip ${added ? "added" : ""}" data-target="${escapeHtml(m.id)}">
             <div class="model-chip-main">
               <div class="model-chip-id">${escapeHtml(m.id)}</div>
-              <div class="model-chip-sub">${escapeHtml(m.name)} ${badges}</div>
+              <div class="model-chip-sub"><span>${escapeHtml(m.name)}</span>${badges}</div>
             </div>
             <span class="badge">${added ? "已添加" : "+ 添加"}</span>
           </button>
