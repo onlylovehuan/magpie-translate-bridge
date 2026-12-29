@@ -567,3 +567,49 @@ test("resolveMagpieBinary finds macOS app bundle and homebrew binaries when PATH
   });
   assert.equal(fromBrew, "/opt/homebrew/bin/magpie");
 });
+
+test("settings handler persists session token across host restarts so open pages never 403", async () => {
+  const tmp = makeTempDir();
+  try {
+    const fakeFetch = async () =>
+      new Response(JSON.stringify({ data: [] }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+
+    const invoke = async (handler, method, path, headers = {}) => {
+      const req = {
+        method,
+        url: path,
+        headers,
+        on(ev, cb) {
+          if (ev === "end") cb();
+        },
+      };
+      let status = 200;
+      let raw = "";
+      const res = {
+        writeHead(s) { status = s; },
+        end(data) { raw = String(data || ""); },
+      };
+      await handler(req, res);
+      return { status, raw };
+    };
+
+    const rt1 = createBridgeRuntime({ configDir: tmp, gatewayOpts: { gateway: "http://127.0.0.1:19999" }, fetchImpl: fakeFetch });
+    const h1 = createSettingsHandler({ runtime: rt1, syncFn: async () => ({ synced: true, note: "ok" }) });
+    const page1 = await invoke(h1, "GET", "/");
+    const token1 = page1.raw.match(/SESSION_TOKEN = "([^"]+)"/)?.[1];
+    assert.ok(token1 && token1.length >= 24);
+
+    // Simulate plugin host restart with a brand new handler instance reading the same configDir
+    const rt2 = createBridgeRuntime({ configDir: tmp, gatewayOpts: { gateway: "http://127.0.0.1:19999" }, fetchImpl: fakeFetch });
+    const h2 = createSettingsHandler({ runtime: rt2, syncFn: async () => ({ synced: true, note: "ok" }) });
+    const st = await invoke(h2, "GET", "/api/state", { origin: "null", "x-mtb-token": token1 });
+    assert.equal(st.status, 200);
+    const sync = await invoke(h2, "POST", "/api/sync", { origin: "null", "x-mtb-token": token1 });
+    assert.equal(sync.status, 200);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});

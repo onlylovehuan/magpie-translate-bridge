@@ -6,6 +6,7 @@ Thumbs.db
 .env.*
 translate-bridge.json
 translate-bridge-cache.json
+translate-bridge.token
 
 # Local workspace notes and personal deployment script (not part of public plugin)
 _INDEX.md

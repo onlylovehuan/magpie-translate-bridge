@@ -549,11 +549,22 @@
     document.documentElement.dataset.theme = "dark";
   }
 
-  function apiFetch(path, init = {}) {
+  async function apiFetch(path, init = {}) {
     const headers = Object.assign({}, init.headers || {}, {
       "x-mtb-token": SESSION_TOKEN,
     });
-    return fetch(path, Object.assign({}, init, { headers }));
+    const res = await fetch(path, Object.assign({}, init, { headers }));
+    if (res.status === 403) {
+      const clone = res.clone();
+      try {
+        const data = await clone.json();
+        if (data && data.reload) {
+          showBanner("warn", "插件服务已重启，正在自动刷新页面…");
+          setTimeout(() => location.reload(), 300);
+        }
+      } catch { /* ignore */ }
+    }
+    return res;
   }
 
   let state = {
@@ -916,8 +927,9 @@
   async function loadState() {
     try {
       const res = await apiFetch("api/state");
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      state = await res.json();
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error((data && data.error) || `HTTP ${res.status}`);
+      state = data;
       hydrateForm();
     } catch (err) {
       showBanner("err", "加载配置失败：" + (err?.message || err));
@@ -1004,8 +1016,10 @@
     btn.disabled = true;
     try {
       const res = await apiFetch("api/sync", { method: "POST" });
-      const data = await res.json();
-      if (data.synced) {
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        showBanner("err", "同步失败：" + (data.error || `HTTP ${res.status}`));
+      } else if (data.synced) {
         showBanner("ok", "已同步 Magpie 模型目录。");
       } else {
         showBanner("warn", "同步提示：" + (data.note || "请手动运行 magpie sync"));
