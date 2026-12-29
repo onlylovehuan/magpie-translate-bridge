@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <rect width="128" height="128" rx="28" fill="#2563eb"/>
+  <text x="20" y="74" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="40" font-weight="700">中</text>
+  <path d="M64 58h22l-7-7 5-5 16 16-16 16-5-5 7-7H64v-8z" fill="#93c5fd"/>
+  <text x="72" y="106" fill="#ffffff" font-family="system-ui, -apple-system, sans-serif" font-size="30" font-weight="700">EN</text>
+</svg>

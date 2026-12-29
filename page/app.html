@@ -1,0 +1,1073 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>前置翻译 · Translate Bridge</title>
+<style>
+  :root {
+    --bg: #f6f7fb;
+    --card: #ffffff;
+    --card-alt: #f9fafc;
+    --fg: #111827;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --accent-soft: rgba(37, 99, 235, 0.1);
+    --ok: #15803d;
+    --ok-soft: rgba(21, 128, 61, 0.12);
+    --warn: #b45309;
+    --warn-soft: rgba(180, 83, 9, 0.12);
+    --danger: #dc2626;
+    --danger-soft: rgba(220, 38, 38, 0.1);
+    --radius: 12px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1117;
+    --card: #161922;
+    --card-alt: #1c202c;
+    --fg: #f3f4f6;
+    --muted: #9ca3af;
+    --border: #2a3040;
+    --accent: #3b82f6;
+    --accent-hover: #60a5fa;
+    --accent-soft: rgba(59, 130, 246, 0.18);
+    --ok: #4ade80;
+    --ok-soft: rgba(74, 222, 128, 0.15);
+    --warn: #fbbf24;
+    --warn-soft: rgba(251, 191, 36, 0.15);
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, 0.16);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font: 13.5px/1.55 var(--sans);
+  }
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 20px 20px 64px;
+  }
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--bg);
+    padding: 12px 0 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: -0.5px;
+    flex: 0 0 auto;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.25;
+  }
+  .brand p {
+    margin: 2px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  button {
+    font: inherit;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--fg);
+    padding: 7px 13px;
+    cursor: pointer;
+    transition: background .12s, border-color .12s;
+  }
+  button:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+  button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+  }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+  }
+  .btn-danger {
+    color: var(--danger);
+    border-color: transparent;
+    background: var(--danger-soft);
+  }
+  .btn-sm {
+    padding: 4px 9px;
+    font-size: 12px;
+  }
+  .status-banner {
+    display: none;
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+  }
+  .status-banner.show { display: block; }
+  .status-banner.ok { background: var(--ok-soft); color: var(--ok); }
+  .status-banner.warn { background: var(--warn-soft); color: var(--warn); }
+  .status-banner.err { background: var(--danger-soft); color: var(--danger); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    margin-bottom: 16px;
+  }
+  .card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .card-head h2 {
+    margin: 0;
+    font-size: 15px;
+  }
+  .card-head p {
+    margin: 3px 0 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 12px;
+  }
+  .field:last-child { margin-bottom: 0; }
+  label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+  .hint {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  input[type="text"], input[type="password"], input[type="number"], select, textarea {
+    width: 100%;
+    font: inherit;
+    color: var(--fg);
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+  textarea {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.5;
+    resize: vertical;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card-alt);
+  }
+  .switch-row span {
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .switch-row small {
+    display: block;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .badge-group {
+    background: var(--ok-soft);
+    color: var(--ok);
+  }
+  .badge-muted {
+    background: var(--card-alt);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .mono { font-family: var(--mono); font-size: 12px; }
+
+  .picker-box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card-alt);
+    padding: 12px;
+    margin-bottom: 14px;
+  }
+  .picker-list {
+    max-height: 230px;
+    overflow: auto;
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 8px;
+  }
+  .model-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    cursor: pointer;
+    text-align: left;
+  }
+  .model-chip:hover { border-color: var(--accent); }
+  .model-chip.added {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .model-chip-main {
+    min-width: 0;
+  }
+  .model-chip-id {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    word-break: break-all;
+  }
+  .model-chip-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  th, td {
+    padding: 9px 8px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: middle;
+  }
+  th {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .exposed-id {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+  }
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 24px 12px;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+  }
+  .playground-out {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--card-alt);
+    border: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    display: none;
+  }
+  .playground-out.show { display: block; }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .stat-tile {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card-alt);
+  }
+  .stat-tile b { display: block; font-size: 18px; margin-top: 2px; }
+  .stat-tile span { font-size: 11.5px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-icon">中→EN</div>
+      <div>
+        <h1>前置翻译 · Translate Bridge</h1>
+        <p>在转发给下游模型或路由组前，将中文用户文本精准译为英文（图片与代码原样保留，出站原样流式返回）</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="btn-refresh" type="button">刷新网关模型</button>
+      <button id="btn-sync" type="button">同步到网关</button>
+      <button id="btn-save" class="btn-primary" type="button">保存并生效</button>
+    </div>
+  </div>
+
+  <div id="banner" class="status-banner"></div>
+
+  <!-- 1. 前置翻译模型 -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>1. 前置翻译模型</h2>
+        <p>选择一个速度快、便宜的网关已有模型（或路由组 / 外部 API）负责将中文用户消息翻译为英文。</p>
+      </div>
+      <span id="gw-pill" class="badge badge-muted">连接中…</span>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="tr-mode">翻译模型来源</label>
+        <select id="tr-mode">
+          <option value="gateway">Magpie 网关已有模型 / 路由组（推荐）</option>
+          <option value="external">外部 OpenAI 兼容 API</option>
+        </select>
+      </div>
+
+      <div class="field" id="tr-gateway-wrap">
+        <label for="tr-model-select">选择网关模型</label>
+        <select id="tr-model-select"></select>
+        <div class="hint">若需手填未列出的模型 ID，可在下方直接修改。</div>
+      </div>
+
+      <div class="field">
+        <label for="tr-model-input">翻译模型 ID</label>
+        <input id="tr-model-input" type="text" class="mono" placeholder="例如 deepseek/deepseek-chat 或 group/my-group">
+      </div>
+
+      <div class="field">
+        <label for="tr-timeout">单次翻译超时（毫秒）</label>
+        <input id="tr-timeout" type="number" min="2000" max="120000" step="1000" value="30000">
+      </div>
+    </div>
+
+    <div id="tr-external-wrap" class="grid-2" style="display:none; margin-top: 8px;">
+      <div class="field">
+        <label for="tr-endpoint">外部 API 地址（OpenAI 兼容）</label>
+        <input id="tr-endpoint" type="text" class="mono" placeholder="https://api.example.com/v1/chat/completions">
+      </div>
+      <div class="field">
+        <label for="tr-apikey">外部 API Key</label>
+        <input id="tr-apikey" type="password" class="mono" placeholder="sk-...">
+      </div>
+    </div>
+
+    <div class="field" style="margin-top: 14px;">
+      <div class="row" style="justify-content: space-between;">
+        <label for="tr-prompt">翻译提示词（System Prompt）</label>
+        <button id="btn-reset-prompt" class="btn-sm" type="button">恢复默认提示词</button>
+      </div>
+      <textarea id="tr-prompt" rows="9"></textarea>
+      <div class="hint">系统会自动保护代码块（```）、行内代码、系统标签，并用 &lt;source_text&gt; 包裹待译文本，防止翻译模型误答问题或污染下游上下文。</div>
+    </div>
+
+    <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);">
+      <label for="test-input">在线试译（即时测试当前翻译模型与提示词，不写入缓存）</label>
+      <div class="row" style="margin-top: 6px; align-items: stretch;">
+        <input id="test-input" type="text" style="flex:1; min-width: 220px;" placeholder="输入一段中文试试，例如：帮我检查 src/app.ts 里的内存泄漏问题，不要改接口签名">
+        <button id="btn-test" type="button">测试翻译</button>
+      </div>
+      <div id="test-out" class="playground-out"></div>
+    </div>
+  </section>
+
+  <!-- 2. 下游接入模型 & 暴露到网关 -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>2. 暴露为网关模型（接入下游模型 / 路由组）</h2>
+        <p>勾选后将以独立供应商 <code class="mono">translate-bridge/&lt;别名&gt;</code> 暴露在 Magpie 网关与模型选择器中；支持任意供应商模型及自建 <code class="mono">group/*</code> 路由组。</p>
+      </div>
+      <span id="target-count" class="badge">0 个已暴露</span>
+    </div>
+
+    <div class="picker-box">
+      <div class="row">
+        <input id="model-search" type="text" style="flex:1; min-width: 200px;" placeholder="搜索网关内的供应商模型或路由组（如 opus / group / deepseek）…">
+        <select id="model-filter" style="width: auto; min-width: 150px;">
+          <option value="all">全部来源</option>
+          <option value="group">仅路由组 (group/*)</option>
+        </select>
+      </div>
+      <div class="row" style="margin-top: 8px;">
+        <input id="custom-target-input" type="text" class="mono" style="flex:1; min-width: 220px;" placeholder="或手动输入下游目标 ID（如 anthropic/claude-opus-4-6 或 group/my-group）">
+        <button id="btn-add-custom" type="button">手动添加</button>
+      </div>
+      <div id="picker-list" class="picker-list"></div>
+    </div>
+
+    <div id="targets-wrap"></div>
+  </section>
+
+  <!-- 3. 全局开关 -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>3. 行为与缓存策略</h2>
+        <p>出站响应始终原样流式透传，不做英译中；多模态请求中的图片、文件、工具调用块自动原样转发。</p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="switch-row">
+        <div>
+          <span>默认要求下游用中文回复</span>
+          <small>关闭时让下游模型按英文提示词自然回复；也可在上方按单个模型覆盖</small>
+        </div>
+        <input id="opt-reply-zh" type="checkbox">
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <span>启用持久化译文缓存（推荐）</span>
+          <small>相同中文段落复用一致英文译文，避免破坏 Claude Prompt Cache</small>
+        </div>
+        <input id="opt-cache" type="checkbox">
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <span>同步翻译多轮历史用户消息</span>
+          <small>配合缓存将客户端带回的中文历史替换为稳定英文，保持上下文语言一致</small>
+        </div>
+        <input id="opt-history" type="checkbox">
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 运行状态与最近记录 -->
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <h2>4. 运行状态与翻译记录</h2>
+        <p>查看本机插件运行期间的翻译统计与缓存命中情况。</p>
+      </div>
+      <div class="row">
+        <button id="btn-stats" class="btn-sm" type="button">刷新状态</button>
+        <button id="btn-clear-cache" class="btn-sm btn-danger" type="button">清空译文缓存</button>
+      </div>
+    </div>
+
+    <div id="stats-grid" class="stats-grid"></div>
+    <div id="recent-wrap"></div>
+  </section>
+</div>
+
+<script>
+(() => {
+  const SESSION_TOKEN = "__MTB_SESSION_TOKEN__";
+  const q = new URLSearchParams(location.search);
+  const theme = q.get("theme");
+  if (theme === "dark" || theme === "light") {
+    document.documentElement.dataset.theme = theme;
+  } else if (matchMedia("(prefers-color-scheme: dark)").matches) {
+    document.documentElement.dataset.theme = "dark";
+  }
+
+  function apiFetch(path, init = {}) {
+    const headers = Object.assign({}, init.headers || {}, {
+      "x-mtb-token": SESSION_TOKEN,
+    });
+    return fetch(path, Object.assign({}, init, { headers }));
+  }
+
+  let state = {
+    config: null,
+    defaults: { prompt: "" },
+    models: [],
+    stats: null,
+    gatewayUrl: "",
+    gatewayError: "",
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  function showBanner(kind, text) {
+    const el = $("banner");
+    el.className = "status-banner show " + kind;
+    el.textContent = text;
+  }
+
+  function sanitizeAlias(raw) {
+    return String(raw || "")
+      .trim()
+      .replace(/^translate-bridge\//i, "")
+      .replace(/\s+/g, "-")
+      .replace(/[^a-zA-Z0-9._:/-]+/g, "-")
+      .replace(/[/:]+/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-+|-+$/g, "") || "model";
+  }
+
+  function defaultAlias(target) {
+    const t = String(target || "").trim();
+    if (t.startsWith("group/")) return sanitizeAlias("group-" + t.slice(6));
+    const idx = t.indexOf("/");
+    return sanitizeAlias(idx > 0 ? t.slice(idx + 1) : t);
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function renderTranslatorOptions() {
+    const sel = $("tr-model-select");
+    const current = $("tr-model-input").value.trim() || state.config.translator.model || "";
+    const groups = state.models.filter((m) => m.isGroup);
+    const byProvider = new Map();
+    for (const m of state.models) {
+      if (m.isGroup) continue;
+      const p = m.provider || "other";
+      if (!byProvider.has(p)) byProvider.set(p, []);
+      byProvider.get(p).push(m);
+    }
+
+    let html = `<option value="">-- 从 Magpie 网关选择翻译模型 --</option>`;
+    if (groups.length) {
+      html += `<optgroup label="路由组 (Routing Groups)">`;
+      for (const m of groups) {
+        html += `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)} (${escapeHtml(m.name)})</option>`;
+      }
+      html += `</optgroup>`;
+    }
+    for (const [prov, list] of [...byProvider.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+      html += `<optgroup label="${escapeHtml(prov)}">`;
+      for (const m of list) {
+        html += `<option value="${escapeHtml(m.id)}">${escapeHtml(m.id)} (${escapeHtml(m.name)})</option>`;
+      }
+      html += `</optgroup>`;
+    }
+    sel.innerHTML = html;
+    if (current && [...sel.options].some((o) => o.value === current)) {
+      sel.value = current;
+    }
+
+    // Update provider filter dropdown for target picker
+    const filter = $("model-filter");
+    const prevFilter = filter.value || "all";
+    let fHtml = `<option value="all">全部来源 (${state.models.length})</option>`;
+    fHtml += `<option value="group">仅路由组 (${groups.length})</option>`;
+    for (const [prov, list] of [...byProvider.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+      fHtml += `<option value="${escapeHtml(prov)}">${escapeHtml(prov)} (${list.length})</option>`;
+    }
+    filter.innerHTML = fHtml;
+    if ([...filter.options].some((o) => o.value === prevFilter)) {
+      filter.value = prevFilter;
+    }
+  }
+
+  function toggleTranslatorMode() {
+    const mode = $("tr-mode").value;
+    $("tr-gateway-wrap").style.display = mode === "gateway" ? "" : "none";
+    $("tr-external-wrap").style.display = mode === "external" ? "" : "none";
+  }
+
+  function renderPicker() {
+    const listEl = $("picker-list");
+    const kw = $("model-search").value.trim().toLowerCase();
+    const filter = $("model-filter").value;
+    const addedSet = new Set((state.config.targets || []).map((t) => t.target));
+
+    const filtered = state.models.filter((m) => {
+      if (filter === "group" && !m.isGroup) return false;
+      if (filter !== "all" && filter !== "group" && m.provider !== filter) return false;
+      if (!kw) return true;
+      return (
+        m.id.toLowerCase().includes(kw) ||
+        m.name.toLowerCase().includes(kw) ||
+        m.provider.toLowerCase().includes(kw)
+      );
+    });
+
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="hint" style="padding:8px;">没有匹配的网关模型。</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered
+      .map((m) => {
+        const added = addedSet.has(m.id);
+        const badges = [
+          m.isGroup ? `<span class="badge badge-group">路由组</span>` : `<span class="badge badge-muted">${escapeHtml(m.provider)}</span>`,
+          m.images ? `<span class="badge badge-muted">支持图片</span>` : "",
+        ].join(" ");
+        return `
+          <button type="button" class="model-chip ${added ? "added" : ""}" data-target="${escapeHtml(m.id)}">
+            <div class="model-chip-main">
+              <div class="model-chip-id">${escapeHtml(m.id)}</div>
+              <div class="model-chip-sub">${escapeHtml(m.name)} ${badges}</div>
+            </div>
+            <span class="badge">${added ? "已添加" : "+ 添加"}</span>
+          </button>
+        `;
+      })
+      .join("");
+
+    listEl.querySelectorAll(".model-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = btn.dataset.target;
+        const idx = state.config.targets.findIndex((t) => t.target === target);
+        if (idx >= 0) {
+          state.config.targets.splice(idx, 1);
+        } else {
+          const used = new Set(state.config.targets.map((t) => t.alias));
+          let alias = defaultAlias(target);
+          if (used.has(alias)) alias = sanitizeAlias(target);
+          let unique = alias;
+          let n = 2;
+          while (used.has(unique)) unique = `${alias}-${n++}`;
+          state.config.targets.push({
+            alias: unique,
+            target,
+            displayName: "",
+            protocol: "auto",
+            replyInChinese: "inherit",
+            enabled: true,
+          });
+        }
+        renderPicker();
+        renderTargets();
+      });
+    });
+  }
+
+  function renderTargets() {
+    const wrap = $("targets-wrap");
+    const targets = state.config.targets || [];
+    $("target-count").textContent = `${targets.filter((t) => t.enabled !== false).length} 个已暴露`;
+
+    if (!targets.length) {
+      wrap.innerHTML = `<div class="empty">尚未选择下游模型。请在上方点击任意供应商模型或 <code class="mono">group/*</code> 路由组，然后点击右上角「保存并生效」。</div>`;
+      return;
+    }
+
+    const rows = targets
+      .map((t, i) => `
+        <tr>
+          <td><input type="checkbox" data-i="${i}" data-f="enabled" ${t.enabled !== false ? "checked" : ""}></td>
+          <td>
+            <div class="exposed-id">translate-bridge/<strong>${escapeHtml(t.alias)}</strong></div>
+            <div style="margin-top:4px;">
+              <input type="text" class="mono" data-i="${i}" data-f="alias" value="${escapeHtml(t.alias)}" placeholder="别名">
+            </div>
+          </td>
+          <td>
+            <div class="mono">${escapeHtml(t.target)}</div>
+            <div class="hint" style="margin-top:3px;">
+              <input type="text" data-i="${i}" data-f="displayName" value="${escapeHtml(t.displayName || "")}" placeholder="可选显示名称（留空自动）">
+            </div>
+          </td>
+          <td>
+            <select data-i="${i}" data-f="protocol">
+              <option value="auto" ${t.protocol === "auto" ? "selected" : ""}>自动</option>
+              <option value="anthropic" ${t.protocol === "anthropic" ? "selected" : ""}>Anthropic</option>
+              <option value="chat" ${t.protocol === "chat" ? "selected" : ""}>OpenAI Chat</option>
+              <option value="responses" ${t.protocol === "responses" ? "selected" : ""}>Responses</option>
+            </select>
+          </td>
+          <td>
+            <select data-i="${i}" data-f="replyInChinese">
+              <option value="inherit" ${t.replyInChinese === "inherit" ? "selected" : ""}>跟随全局</option>
+              <option value="off" ${t.replyInChinese === "off" ? "selected" : ""}>不干预</option>
+              <option value="on" ${t.replyInChinese === "on" ? "selected" : ""}>要求中文回复</option>
+            </select>
+          </td>
+          <td>
+            <button type="button" class="btn-sm btn-danger" data-remove="${i}">移除</button>
+          </td>
+        </tr>
+      `)
+      .join("");
+
+    wrap.innerHTML = `
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:42px;">启用</th>
+              <th style="min-width:210px;">暴露到网关的模型 ID</th>
+              <th style="min-width:220px;">转发目标（模型 / 路由组）</th>
+              <th style="width:125px;">协议</th>
+              <th style="width:130px;">回复语言</th>
+              <th style="width:68px;">操作</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    `;
+
+    wrap.querySelectorAll("[data-f]").forEach((el) => {
+      const ev = el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input";
+      el.addEventListener(ev, () => {
+        const i = Number(el.dataset.i);
+        const f = el.dataset.f;
+        const item = state.config.targets[i];
+        if (!item) return;
+        item[f] = el.type === "checkbox" ? el.checked : el.value;
+        if (f === "alias") {
+          const strong = el.closest("td")?.querySelector("strong");
+          if (strong) strong.textContent = sanitizeAlias(el.value);
+        }
+        $("target-count").textContent = `${state.config.targets.filter((x) => x.enabled !== false).length} 个已暴露`;
+      });
+    });
+
+    wrap.querySelectorAll("[data-remove]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.config.targets.splice(Number(btn.dataset.remove), 1);
+        renderPicker();
+        renderTargets();
+      });
+    });
+  }
+
+  function renderStats(stats) {
+    if (!stats) return;
+    const c = stats.counters || {};
+    const cache = stats.cache || {};
+    $("stats-grid").innerHTML = `
+      <div class="stat-tile"><span>转发请求数</span><b>${c.requests ?? 0}</b></div>
+      <div class="stat-tile"><span>模型翻译段数</span><b>${c.translatedSegments ?? 0}</b></div>
+      <div class="stat-tile"><span>缓存命中段数</span><b>${c.cachedSegments ?? 0}</b></div>
+      <div class="stat-tile"><span>本地缓存条目</span><b>${cache.size ?? 0}</b></div>
+      <div class="stat-tile"><span>异常/回退次数</span><b>${c.errors ?? 0}</b></div>
+    `;
+
+    const recent = stats.recent || [];
+    if (!recent.length) {
+      $("recent-wrap").innerHTML = `<div class="hint">暂无翻译记录。发送请求到 <code class="mono">translate-bridge/*</code> 或使用上方「测试翻译」后会在此显示。</div>`;
+      return;
+    }
+    $("recent-wrap").innerHTML = `
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>时间</th>
+              <th>状态</th>
+              <th>翻译模型 → 目标</th>
+              <th>耗时</th>
+              <th>原文 / 译文预览</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${recent
+              .slice(0, 15)
+              .map(
+                (r) => `
+              <tr>
+                <td class="mono">${escapeHtml((r.at || "").slice(11, 19))}</td>
+                <td><span class="badge ${r.status === "ok" ? "badge-group" : ""}">${escapeHtml(r.status)}</span></td>
+                <td class="mono">${escapeHtml(r.translator || "")} → ${escapeHtml(r.target || "")}</td>
+                <td class="mono">${r.ms ?? 0}ms</td>
+                <td>
+                  <div>${escapeHtml(r.sourcePreview || "")}</div>
+                  <div class="hint">${escapeHtml(r.resultPreview || r.reason || "")}</div>
+                </td>
+              </tr>
+            `,
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function hydrateForm() {
+    const cfg = state.config;
+    $("tr-mode").value = cfg.translator.mode || "gateway";
+    $("tr-model-input").value = cfg.translator.model || "";
+    $("tr-timeout").value = cfg.translator.timeoutMs || 30000;
+    $("tr-endpoint").value = cfg.translator.endpoint || "";
+    $("tr-apikey").value = cfg.translator.apiKey || "";
+    $("tr-prompt").value = cfg.prompt || state.defaults.prompt || "";
+    $("opt-reply-zh").checked = Boolean(cfg.replyInChinese);
+    $("opt-cache").checked = cfg.cacheEnabled !== false;
+    $("opt-history").checked = cfg.translateHistory !== false;
+
+    const pill = $("gw-pill");
+    if (state.gatewayError) {
+      pill.textContent = "网关未连上";
+      showBanner("warn", "读取 Magpie 网关模型失败：" + state.gatewayError);
+    } else {
+      pill.textContent = `已连接网关 (${state.models.length} 个模型)`;
+    }
+
+    toggleTranslatorMode();
+    renderTranslatorOptions();
+    renderPicker();
+    renderTargets();
+    renderStats(state.stats);
+  }
+
+  function collectConfig() {
+    return {
+      ...state.config,
+      translator: {
+        ...state.config.translator,
+        mode: $("tr-mode").value,
+        model: $("tr-model-input").value.trim(),
+        timeoutMs: Number($("tr-timeout").value) || 30000,
+        endpoint: $("tr-endpoint").value.trim(),
+        apiKey: $("tr-apikey").value.trim(),
+      },
+      prompt: $("tr-prompt").value,
+      replyInChinese: $("opt-reply-zh").checked,
+      cacheEnabled: $("opt-cache").checked,
+      translateHistory: $("opt-history").checked,
+      targets: (state.config.targets || []).map((t) => ({
+        ...t,
+        alias: sanitizeAlias(t.alias || defaultAlias(t.target)),
+      })),
+    };
+  }
+
+  async function loadState() {
+    try {
+      const res = await apiFetch("api/state");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      state = await res.json();
+      hydrateForm();
+    } catch (err) {
+      showBanner("err", "加载配置失败：" + (err?.message || err));
+    }
+  }
+
+  $("tr-mode").addEventListener("change", toggleTranslatorMode);
+  $("tr-model-select").addEventListener("change", () => {
+    if ($("tr-model-select").value) {
+      $("tr-model-input").value = $("tr-model-select").value;
+    }
+  });
+  $("model-search").addEventListener("input", renderPicker);
+  $("model-filter").addEventListener("change", renderPicker);
+
+  $("btn-reset-prompt").addEventListener("click", () => {
+    $("tr-prompt").value = state.defaults.prompt || "";
+  });
+
+  $("btn-add-custom").addEventListener("click", () => {
+    const input = $("custom-target-input");
+    const target = input.value.trim();
+    if (!target) {
+      showBanner("warn", "请先输入下游目标模型 ID 或路由组 ID。");
+      return;
+    }
+    if (target.startsWith("translate-bridge/")) {
+      showBanner("warn", "不能把 translate-bridge/* 自身设为下游目标。");
+      return;
+    }
+    if (state.config.targets.some((t) => t.target === target)) {
+      showBanner("warn", "该目标已在列表中：" + target);
+      return;
+    }
+    const used = new Set(state.config.targets.map((t) => t.alias));
+    let alias = defaultAlias(target);
+    if (used.has(alias)) alias = sanitizeAlias(target);
+    let unique = alias;
+    let n = 2;
+    while (used.has(unique)) unique = `${alias}-${n++}`;
+    state.config.targets.push({
+      alias: unique,
+      target,
+      displayName: "",
+      protocol: "auto",
+      replyInChinese: "inherit",
+      enabled: true,
+    });
+    input.value = "";
+    renderPicker();
+    renderTargets();
+  });
+
+  $("btn-refresh").addEventListener("click", loadState);
+
+  $("btn-save").addEventListener("click", async () => {
+    const btn = $("btn-save");
+    btn.disabled = true;
+    try {
+      const payload = collectConfig();
+      const res = await apiFetch("api/config", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      state.config = data.config;
+      renderTargets();
+      if (data.synced) {
+        showBanner("ok", "配置已保存，且已自动同步到 Magpie 网关！客户端现在可以选择 translate-bridge/* 模型。");
+      } else {
+        showBanner("warn", "配置已保存，但自动同步未完成（" + (data.syncNote || "请点击 Magpie 的同步按钮或运行 magpie sync") + "）。");
+      }
+    } catch (err) {
+      showBanner("err", "保存失败：" + (err?.message || err));
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("btn-sync").addEventListener("click", async () => {
+    const btn = $("btn-sync");
+    btn.disabled = true;
+    try {
+      const res = await apiFetch("api/sync", { method: "POST" });
+      const data = await res.json();
+      if (data.synced) {
+        showBanner("ok", "已同步 Magpie 模型目录。");
+      } else {
+        showBanner("warn", "同步提示：" + (data.note || "请手动运行 magpie sync"));
+      }
+    } catch (err) {
+      showBanner("err", "同步失败：" + (err?.message || err));
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("btn-test").addEventListener("click", async () => {
+    const text = $("test-input").value.trim();
+    const out = $("test-out");
+    if (!text) return;
+    const btn = $("btn-test");
+    btn.disabled = true;
+    out.className = "playground-out show";
+    out.textContent = "翻译中…";
+    try {
+      const cfg = collectConfig();
+      const res = await apiFetch("api/test-translate", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          text,
+          translator: cfg.translator,
+          prompt: cfg.prompt,
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        out.textContent = "翻译失败：" + (data.error || "未知错误");
+      } else {
+        const meta = data.warning ? `（警告：${data.warning}）` : `（耗时 ${data.ms} ms）`;
+        out.textContent = `${data.translated}\n\n— ${meta}`;
+      }
+      const stRes = await apiFetch("api/stats");
+      if (stRes.ok) renderStats(await stRes.json());
+    } catch (err) {
+      out.textContent = "请求异常：" + (err?.message || err);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("btn-stats").addEventListener("click", async () => {
+    const res = await apiFetch("api/stats");
+    if (res.ok) renderStats(await res.json());
+  });
+
+  $("btn-clear-cache").addEventListener("click", async () => {
+    const res = await apiFetch("api/cache/clear", { method: "POST" });
+    if (res.ok) {
+      const data = await res.json();
+      renderStats(data.stats);
+      showBanner("ok", "本地译文缓存已清空。");
+    }
+  });
+
+  loadState();
+})();
+</script>
+</body>
+</html>

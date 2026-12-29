@@ -1,0 +1,69 @@
+{
+  "name": "magpie-translate-bridge",
+  "version": "0.1.0",
+  "description": "Magpie virtual provider and settings page that translates Chinese user text to English via a chosen gateway model before forwarding text and images to any downstream model or routing group.",
+  "type": "module",
+  "main": "./opencode.mjs",
+  "exports": {
+    ".": "./opencode.mjs"
+  },
+  "files": [
+    "index.mjs",
+    "opencode.mjs",
+    "lib/",
+    "page/",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "magpie",
+    "magpie-plugin",
+    "magpie-page",
+    "opencode",
+    "opencode-plugin",
+    "opencode-provider",
+    "translate",
+    "prompt-translation",
+    "llm-gateway"
+  ],
+  "license": "MIT",
+  "author": "onlylovehuan",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/onlylovehuan/magpie-translate-bridge.git"
+  },
+  "homepage": "https://github.com/onlylovehuan/magpie-translate-bridge#readme",
+  "bugs": {
+    "url": "https://github.com/onlylovehuan/magpie-translate-bridge/issues"
+  },
+  "engines": {
+    "node": ">=20",
+    "bun": ">=1.2.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "magpie": {
+    "name": "前置翻译",
+    "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiB3aWR0aD0iMTI4IiBoZWlnaHQ9IjEyOCI+PHJlY3Qgd2lkdGg9IjEyOCIgaGVpZ2h0PSIxMjgiIHJ4PSIyOCIgZmlsbD0iIzI1NjNlYiIvPjx0ZXh0IHg9IjIyIiB5PSI3MyIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9InN5c3RlbS11aSwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSI0MCIgZm9udC13ZWlnaHQ9IjcwMCI+5LitPC90ZXh0PjxwYXRoIGQ9Ik02NiA1OHYxaDIwbC03LTcgNS01IDE2IDE2LTE2IDE2LTUtNSA3LTdINjZ2LTJ6IiBmaWxsPSIjOTNjNWZkIi8+PHRleHQgeD0iNzQiIHk9IjEwMyIgZmlsbD0iI2ZmZiIgZm9udC1mYW1pbHk9InN5c3RlbS11aSwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIzMiIgZm9udC13ZWlnaHQ9IjcwMCI+RU48L3RleHQ+PC9zdmc+",
+    "options": {
+      "port": 3479
+    },
+    "permissions": [
+      "providers:list"
+    ],
+    "page": {
+      "title": "Translate Bridge",
+      "titles": {
+        "zh": "前置翻译",
+        "zh-TW": "前置翻譯"
+      },
+      "file": "page/index.html",
+      "icon": "page/icon.svg",
+      "service": {
+        "port": 3479,
+        "option": "port"
+      }
+    }
+  }
+}
